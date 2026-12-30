@@ -39,7 +39,7 @@ def send_message(
     try:
         result = chat_service.send_message(conn, agent, user["user_number"], idol_number, body.message)
     except IdolNotFoundError as exc:
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     return {
         "reply": result["reply"],
         "photo_url": _photo_url(request, result["photo_filename"]),
