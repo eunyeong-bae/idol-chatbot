@@ -5,7 +5,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, HTTPException, Path, Request
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 
-from app.api.deps import ConnectionDep, UserDep
+from app.api.deps import ConnectionDep, UserDep, require_service_api_key
 from app.api.schemas import ChatReply, ErrorResponse, MessageHistory, MessageRequest
 from app.core.deps import AgentDep
 from app.services import chat_service, idol_service
@@ -15,7 +15,7 @@ router = APIRouter(
     prefix="/idols/{idol_number}/messages",
     tags=["대화"],
     responses={
-        401: {"model": ErrorResponse, "description": "토큰 누락, 오류 또는 만료"},
+        401: {"model": ErrorResponse, "description": "로그인 토큰 오류 또는 전송 시 서비스 API 키 누락·오류"},
         404: {"model": ErrorResponse, "description": "등록되지 않은 아이돌"},
         422: {"model": ErrorResponse, "description": "아이돌 번호 또는 입력값 오류"},
     },
@@ -27,7 +27,9 @@ def _photo_url(request: Request, filename: str | None) -> str | None:
     return str(request.url_for("photos", path=filename)) if filename else None
 
 
-@router.post("", response_model=ChatReply, summary="메시지 보내고 답 받기")
+@router.post(
+    "", dependencies=[Depends(require_service_api_key)], response_model=ChatReply, summary="메시지 보내고 답 받기"
+)
 def send_message(
     request: Request,
     idol_number: IdolNumber,
@@ -54,7 +56,12 @@ def _stream_idol(idol_number: IdolNumber, conn: ConnectionDep) -> dict[str, Any]
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
-@router.post("/stream", response_class=EventSourceResponse, summary="실시간으로 답 받기")
+@router.post(
+    "/stream",
+    dependencies=[Depends(require_service_api_key)],
+    response_class=EventSourceResponse,
+    summary="실시간으로 답 받기",
+)
 async def stream_message(
     request: Request,
     body: MessageRequest,

@@ -1,3 +1,4 @@
+import secrets
 from contextlib import closing
 from dataclasses import dataclass
 from datetime import datetime
@@ -9,8 +10,10 @@ from fastapi.testclient import TestClient
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, AIMessageChunk
 from langchain_core.outputs import ChatGeneration, ChatGenerationChunk, ChatResult
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import DotEnvSettingsSource
+
+TEST_SERVICE_KEY = secrets.token_urlsafe()
 
 
 class FakeModel(BaseChatModel):
@@ -27,18 +30,23 @@ class FakeModel(BaseChatModel):
     def bind_tools(self, tools, **kwargs):
         return self
 
+    def _photo_calls(self):
+        if self.request_photo and len(self.calls) == 1:
+            scene = {"location": "연습실", "action": "셀카"}
+            return [{"name": "send_photo", "args": {"scene": scene}, "id": "photo-1"}]
+        return []
+
     def _generate(self, messages, stop=None, run_manager=None, **kwargs):
         self.calls.append([message.text for message in messages])
-        answer = AIMessage(content="".join(self.reply))
+        calls = self._photo_calls()
+        answer = AIMessage(content="" if calls else "".join(self.reply), tool_calls=calls)
         return ChatResult(generations=[ChatGeneration(message=answer)])
 
     def _stream(self, messages, stop=None, run_manager=None, **kwargs):
         self.calls.append([message.text for message in messages])
-        if self.request_photo and len(self.calls) == 1:
+        if calls := self._photo_calls():
             # 첫 응답으로 도구를 요청하고, 도구 결과를 받은 뒤에 답변을 보낸다.
-            scene = {"location": "연습실", "action": "셀카"}
-            call = {"name": "send_photo", "args": {"scene": scene}, "id": "photo-1"}
-            yield ChatGenerationChunk(message=AIMessageChunk(content="", tool_calls=[call]))
+            yield ChatGenerationChunk(message=AIMessageChunk(content="", tool_calls=calls))
             return
         for text in self.reply:
             yield ChatGenerationChunk(message=AIMessageChunk(content=text))
@@ -55,11 +63,15 @@ def test_db(tmp_path, monkeypatch):
     monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1]))
     monkeypatch.setattr(DotEnvSettingsSource, "_read_env_files", lambda self: {})
     monkeypatch.delenv("UPSTAGE_API_KEY", raising=False)
+    monkeypatch.setenv("SERVICE_API_KEY", TEST_SERVICE_KEY)
+    manager_password = secrets.token_urlsafe()
+    monkeypatch.setenv("MANAGER_PASSWORD", manager_password)
     monkeypatch.setenv("LANGSMITH_TRACING", "false")
     from app.core.config import settings
     from app.db.connection import open_connection
 
     monkeypatch.setattr(settings, "db_path", tmp_path / "test.db")
+    monkeypatch.setattr(settings, "manager_password", SecretStr(manager_password))
     monkeypatch.setattr(settings, "photos_dir", tmp_path / "photos")
     monkeypatch.setattr(settings, "upstage_api_key", None)
     with closing(open_connection()) as conn:
@@ -91,13 +103,18 @@ def fake_photo(test_db, monkeypatch):
 
 
 @pytest.fixture
-def client(test_db, fixed_time, fake_photo, fake_model, monkeypatch):
+def chat_app(fixed_time, fake_model, monkeypatch):
     from app.core.deps import get_llm
     from app.main import app
 
     # 모델과 DB는 첫 요청보다 앞선 앱 시작 시점에 준비된다.
     monkeypatch.setitem(app.dependency_overrides, get_llm, lambda: fake_model)
-    with TestClient(app) as client:
+    return app
+
+
+@pytest.fixture
+def client(chat_app, fake_photo):
+    with TestClient(chat_app) as client:
         yield client
 
 
@@ -114,7 +131,7 @@ def login_fan(client, db, login_id):
     login = client.post("/auth/login", json=credentials)
     assert login.status_code == 200
     number = db.execute("SELECT user_number FROM users WHERE login_id = ?", (login_id,)).fetchone()[0]
-    return Fan(number, {"Authorization": f"Bearer {login.json()['token']}"})
+    return Fan(number, {"Authorization": f"Bearer {login.json()['token']}", "X-API-Key": TEST_SERVICE_KEY})
 
 
 @pytest.fixture

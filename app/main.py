@@ -39,6 +39,16 @@ app.mount(
 app.mount("/profiles", StaticFiles(directory=settings.profiles_dir), name="profiles")
 
 
+@app.get("/health", tags=["서버"], summary="서버 상태 확인")
+def health() -> dict[str, str]:
+    return {"status": "ok"}
+
+
+@app.get("/version", tags=["서버"], summary="배포 버전 확인")
+def version() -> dict[str, str]:
+    return {"git_sha": settings.git_sha, "deployed_at": settings.deployed_at}
+
+
 @app.exception_handler(RequestValidationError)
 async def validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
     # 원본 입력값은 노출하지 않고 명세에 맞춰 오류 이유만 문자열로 전달한다.
