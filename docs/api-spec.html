@@ -206,9 +206,9 @@ footer a{flex:none}
 <use href="#star" transform="translate(158 147) rotate(12) scale(.35)" fill="#ffb9db"/>
 <use href="#star" transform="translate(382 83) rotate(12) scale(.46)" fill="#82d6ff"/>
 </svg>
-<div class="kicker"><span>검토안</span>라우터 6개 · 기능 12개</div>
+<div class="kicker"><span>19일차</span>기능 12개 · 서버 조회 2개</div>
 <h1>버추얼 아이돌 챗봇 API 명세</h1>
-<div class="meta"><code>http://127.0.0.1:8000</code><a href="#guide"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q6-2 10 1 4-3 10-1V5q-5-2-10 1v14"/></svg>설계 이유와 공통 규칙</a><a href="#chat-stream">실시간 대화 예시 ↓</a></div>
+<div class="meta"><code>http://127.0.0.1:8001</code><a href="#guide"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q6-2 10 1 4-3 10-1V5q-5-2-10 1v14"/></svg>설계 이유와 공통 규칙</a><a href="#chat-stream">실시간 대화 예시 ↓</a></div>
 </div>
 </header>
 <nav aria-label="라우터 목록"><div class="wrap bar">
@@ -217,7 +217,8 @@ footer a{flex:none}
 <a href="#auth"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 6 0 0 1 16 0"/></svg>회원<small>3</small></a>
 <a href="#chat"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6q0-2 2-2h14q2 0 2 2v10q0 2-2 2H9l-6 4zM7 9h10M7 13h6"/></svg>대화<small>3</small></a>
 <a href="#memos"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16v12l-6 6H4zM14 21v-6h6M8 8h8m-8 4h4"/></svg>메모<small>2</small></a>
-<a href="#manager"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2Q8 5 3 5v6q0 7 9 11 9-4 9-11V5q-5 0-9-3M8 12l3 3 5-6"/></svg>매니저<small>1</small></a></div>
+<a href="#manager"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2Q8 5 3 5v6q0 7 9 11 9-4 9-11V5q-5 0-9-3M8 12l3 3 5-6"/></svg>매니저<small>1</small></a>
+<a href="#server">서버<small>2</small></a></div>
 <button type="button" id="toggle" hidden><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3l6 6 6-6M6 21l6-6 6 6"/></svg><span>모두 접기</span></button>
 </div></nav>
 <main class="wrap">
@@ -261,7 +262,7 @@ footer a{flex:none}
     <span class="str">"멤버들 챙기기"</span>
   ],
   <span class="key">"catchphrase"</span>: <span class="str">"그걸 내가 왜 잊어."</span>,
-  <span class="key">"image_url"</span>: <span class="str">"http://127.0.0.1:8000/profiles/my_idol.png"</span>
+  <span class="key">"image_url"</span>: <span class="str">"http://127.0.0.1:8001/profiles/my_idol.png"</span>
 }</pre></div>
 </div>
 
@@ -368,12 +369,13 @@ footer a{flex:none}
 </section>
 <section id="chat" aria-labelledby="title-chat">
 <div class="section-title"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6q0-2 2-2h14q2 0 2 2v10q0 2-2 2H9l-6 4zM7 9h10M7 13h6"/></svg><h2 id="title-chat">대화</h2><code>app/api/chat.py</code></div>
-<p class="intro">같은 아이돌과 나눈 대화에 새 메시지를 보내거나 이전 기록을 읽어요. 로그인한 회원별로 기록을 분리해요. <a href="#chat-stream">실시간 대화 예시 보기</a></p>
+<p class="intro">같은 아이돌과 나눈 대화에 새 메시지를 보내거나 이전 기록을 읽어요. 대화를 보낼 때는 로그인 토큰과 서비스 API 키가 모두 필요해요. 지난 대화는 로그인 토큰으로 본인의 기록만 조회해요. <a href="#chat-stream">실시간 대화 예시 보기</a></p>
 <article class="post">
 <details open>
 <summary class="endpoint"><span class="verb">POST</span><code>/idols/<span>{idol_number}</span>/messages</code><strong>메시지 보내고 답 받기</strong><span class="access role1"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>로그인한 회원</span><svg class="icon chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
 <div class="pair">
 <div class="panel"><div class="mini"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M7 5h12v12"/></svg>요청 예시</div><p><code>idol_number</code>는 필수 경로 값이며 1 이상의 정수예요. 본문에 비어 있지 않은 문자열 <code>message</code>를 보내요.</p><pre><span class="req">POST</span> /idols/4/messages
+<span class="dim">X-API-Key: &lt;서비스 API 키&gt;</span>
 <span class="dim">Authorization: Bearer demo-fan-token</span>
 <span class="dim">Content-Type: application/json</span>
 
@@ -386,7 +388,8 @@ footer a{flex:none}
 }</pre></div>
 </div>
 <div class="pair">
-<div class="panel"><div class="mini"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M7 5h12v12"/></svg>사진을 요청할 때</div><p>같은 주소로 원하는 장면을 담은 메시지를 보내요.</p><pre><span class="req">POST</span> /idols/4/messages
+<div class="panel"><div class="mini"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M7 5h12v12"/></svg>사진을 요청할 때</div><p>Codex가 없는 VM에서는 사진 요청에도 글로 답하고 <code>photo_url</code>은 <code>null</code>이에요. 아래는 사진 생성이 가능한 환경의 예시예요.</p><pre><span class="req">POST</span> /idols/4/messages
+<span class="dim">X-API-Key: &lt;서비스 API 키&gt;</span>
 <span class="dim">Authorization: Bearer demo-fan-token</span>
 <span class="dim">Content-Type: application/json</span>
 
@@ -395,11 +398,11 @@ footer a{flex:none}
 }</pre></div>
 <div class="panel"><div class="mini"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5 5 19M17 19H5V7"/></svg>사진이 있을 때 <span class="result">200</span></div><p>답글과 사진 주소를 따로 받아 대화 안에 함께 표시해요.</p><pre>{
   <span class="key">"reply"</span>: <span class="str">"방금 연습 끝났어. 여기."</span>,
-  <span class="key">"photo_url"</span>: <span class="str">"http://127.0.0.1:8000/photos/5ce456da3d3843b7993930584734df2b.png"</span>
+  <span class="key">"photo_url"</span>: <span class="str">"http://127.0.0.1:8001/photos/5ce456da3d3843b7993930584734df2b.png"</span>
 }</pre></div>
 </div>
 <div class="status"><strong>상태 코드</strong><span><b>200</b>답변 반환. 사진이 없는 답변도 성공</span>
-<span><b>401</b>토큰이 없거나 잘못됐거나 만료됨</span>
+<span><b>401</b>서비스 키 누락·오류 또는 토큰이 없거나 잘못됐거나 만료됨</span>
 <span><b>404</b>해당 번호의 아이돌이 없음</span>
 <span><b>422</b>번호 오류 또는 메시지 누락, 형식 오류, 빈 문자열, 공백뿐인 말</span></div>
 </details>
@@ -410,8 +413,9 @@ footer a{flex:none}
 <div class="pair">
 <div class="panel">
 <div class="mini"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M7 5h12v12"/></svg>요청 예시</div>
-<p>기존 대화 주소 끝에 <code>/stream</code>을 붙여요. 아이돌 번호, 로그인 토큰과 <code>message</code>는 그대로 보내요. 검사를 통과하지 못하면 이벤트 없이 오류 상태 코드를 반환해요.</p>
+<p>기존 대화 주소 끝에 <code>/stream</code>을 붙여요. 아이돌 번호, 서비스 API 키, 로그인 토큰과 <code>message</code>는 그대로 보내요. 검사를 통과하지 못하면 이벤트 없이 오류 상태 코드를 반환해요.</p>
 <pre><span class="req">POST</span> /idols/4/messages/stream
+<span class="dim">X-API-Key: &lt;서비스 API 키&gt;</span>
 <span class="dim">Authorization: Bearer &lt;로그인 토큰&gt;
 Content-Type: application/json</span>
 
@@ -428,7 +432,7 @@ Content-Type: application/json</span>
 </div>
 </div>
 <div class="status"><strong>첫 이벤트 전 확인</strong><span><b>200</b>검사를 통과하면 SSE 시작</span>
-<span><b>401</b>토큰 누락·오류·만료</span><span><b>404</b>없는 아이돌</span><span><b>422</b>빈 메시지 또는 공백뿐인 메시지</span></div>
+<span><b>401</b>서비스 키 누락·오류 또는 토큰 누락·오류·만료</span><span><b>404</b>없는 아이돌</span><span><b>422</b>빈 메시지 또는 공백뿐인 메시지</span></div>
 <fieldset class="scenarios">
 <legend>강태준에게 보낸 말과 이벤트 순서</legend>
 <input type="radio" id="greeting" name="scenario" checked><label for="greeting">인사</label>
@@ -471,7 +475,7 @@ data: {"text":"방금 연습 끝났어."}</pre></li>
 <li>다음 글이 나올 때<pre>event: <b>token</b>
 data: {"text":" 여기."}</pre></li>
 <li>답을 모두 보낸 뒤<pre>event: <b>done</b>
-data: {"photo_url":"http://127.0.0.1:8000/photos/5ce456da3d3843b7993930584734df2b.png"}</pre></li>
+data: {"photo_url":"http://127.0.0.1:8001/photos/5ce456da3d3843b7993930584734df2b.png"}</pre></li>
 </ol>
 </div>
 </fieldset>
@@ -492,7 +496,7 @@ data: {"photo_url":"http://127.0.0.1:8000/photos/5ce456da3d3843b7993930584734df2
   {
     <span class="key">"sender"</span>: <span class="str">"idol"</span>,
     <span class="key">"content"</span>: <span class="str">"방금 연습 끝났어. 여기."</span>,
-    <span class="key">"photo_url"</span>: <span class="str">"http://127.0.0.1:8000/photos/5ce456da3d3843b7993930584734df2b.png"</span>
+    <span class="key">"photo_url"</span>: <span class="str">"http://127.0.0.1:8001/photos/5ce456da3d3843b7993930584734df2b.png"</span>
   }
 ]</pre></div>
 </div>
@@ -546,12 +550,13 @@ data: {"photo_url":"http://127.0.0.1:8000/photos/5ce456da3d3843b7993930584734df2
 </section>
 <section id="manager" aria-labelledby="title-manager">
 <div class="section-title"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2Q8 5 3 5v6q0 7 9 11 9-4 9-11V5q-5 0-9-3M8 12l3 3 5-6"/></svg><h2 id="title-manager">매니저</h2><code>app/api/manager.py</code></div>
-<p class="intro">이 라우터 전체에서 로그인과 매니저 권한을 확인해요. 등록한 일정은 공개 일정 조회와 대화에서 함께 사용해요.</p>
+<p class="intro">이 라우터 전체에서 서비스 API 키, 로그인과 매니저 권한을 확인해요. 등록한 일정은 공개 일정 조회와 대화에서 함께 사용해요.</p>
 <article class="post">
 <details open>
 <summary class="endpoint"><span class="verb">POST</span><code>/manager/schedules</code><strong>일정 등록하기</strong><span class="access role2"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2Q8 5 3 5v6q0 7 9 11 9-4 9-11V5q-5 0-9-3M8 12l3 3 5-6"/></svg>매니저</span><svg class="icon chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
 <div class="pair">
 <div class="panel"><div class="mini"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M7 5h12v12"/></svg>요청 예시</div><p>본문에 양의 정수 <code>idol_number</code>, 문자열 <code>title</code>과 <code>kind</code>, 한국 시각 <code>starts_at</code>을 모두 보내요. 시각은 <code>YYYY-MM-DDTHH:mm</code> 형식이에요.</p><pre><span class="req">POST</span> /manager/schedules
+<span class="dim">X-API-Key: &lt;서비스 API 키&gt;</span>
 <span class="dim">Authorization: Bearer demo-manager-token</span>
 <span class="dim">Content-Type: application/json</span>
 
@@ -571,7 +576,7 @@ data: {"photo_url":"http://127.0.0.1:8000/photos/5ce456da3d3843b7993930584734df2
 </div>
 
 <div class="status"><strong>상태 코드</strong><span><b>201</b>일정 등록 완료</span>
-<span><b>401</b>토큰이 없거나 잘못됐거나 만료됨</span>
+<span><b>401</b>서비스 키 누락·오류 또는 토큰이 없거나 잘못됐거나 만료됨</span>
 <span><b>403</b>로그인했지만 매니저가 아님</span>
 <span><b>404</b>해당 번호의 아이돌이 없음</span>
 <span><b>409</b>같은 아이돌의 같은 시작 시각에 이미 일정이 있음</span>
@@ -579,9 +584,27 @@ data: {"photo_url":"http://127.0.0.1:8000/photos/5ce456da3d3843b7993930584734df2
 </details>
 </article>
 </section>
+<section id="server" aria-labelledby="title-server">
+<div class="section-title"><h2 id="title-server">서버</h2><code>app/main.py</code></div>
+<p class="intro">로그인 토큰과 서비스 API 키 없이 확인할 수 있어요.</p>
+<article class="get">
+<details open>
+<summary class="endpoint"><span class="verb">GET</span><code>/health</code><strong>서버 상태 확인</strong><span class="access role0">누구나</span></summary>
+<div class="panel"><div class="mini">응답 예시 <span class="result">200</span></div><pre>{"status": "ok"}</pre></div>
+</details>
+</article>
+<article class="get">
+<details open>
+<summary class="endpoint"><span class="verb">GET</span><code>/version</code><strong>배포 버전 확인</strong><span class="access role0">누구나</span></summary>
+<div class="panel"><div class="mini">응답 예시 <span class="result">200</span></div>
+<p>빌드한 커밋과 배포 시각을 알려 줘요. 재시작해도 배포 시각은 그대로예요. 값이 없으면 각각 <code>unknown</code>을 반환해요.</p>
+<pre>{"git_sha": "unknown", "deployed_at": "unknown"}</pre></div>
+</details>
+</article>
+</section>
 <section id="guide" aria-labelledby="title-guide">
 <div class="section-title"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q6-2 10 1 4-3 10-1V5q-5-2-10 1v14"/></svg><h2 id="title-guide">설계 이유와 공통 규칙</h2></div>
-<p class="intro">아래는 검토할 설계안이에요. 모든 주소와 토큰, 응답은 예시이며 이 페이지에서는 서버에 요청을 보내지 않아요.</p>
+<p class="intro">모든 주소와 토큰, 응답은 예시이며 이 페이지에서는 서버에 요청을 보내지 않아요.</p>
 <div class="notes">
 <div><h3>라우터를 나눈 기준</h3><div>
 <p>라우터는 관련 주소와 처리 함수를 한데 묶는 단위예요. 아이돌·일정·회원·대화·메모를 각각 분리하고, 일정 등록은 매니저 전용으로 뺐어요. 공개 조회와 등록을 같은 파일에 놓는 방식보다 권한 확인 범위가 분명해져요.</p>
@@ -593,19 +616,20 @@ data: {"photo_url":"http://127.0.0.1:8000/photos/5ce456da3d3843b7993930584734df2
 <p>조회는 GET, 가입·로그인·메시지 전송·일정 등록은 POST, 메모 삭제는 DELETE로 정했어요. 새 계정과 일정은 201, 바로 결과를 받는 요청은 200, 응답 본문이 없는 삭제는 204예요.</p>
 </div></div>
 <div><h3>요청과 응답 형식</h3><div>
-<p>기본 주소는 <code>http://127.0.0.1:8000</code>이에요. 본문은 <code>application/json</code>을 사용하고, 실시간 대화의 성공 응답은 <code>text/event-stream</code>으로 보내요. 예시 JSON의 필드는 모두 필수이고 번호는 양의 정수예요. 선택 쿼리는 필요할 때만 보내요.</p>
+<p>기본 주소는 <code>http://127.0.0.1:8001</code>이에요. 본문은 <code>application/json</code>을 사용하고, 실시간 대화의 성공 응답은 <code>text/event-stream</code>으로 보내요. 예시 JSON의 필드는 모두 필수이고 번호는 양의 정수예요. 선택 쿼리는 필요할 때만 보내요.</p>
 <p>빈 문자열과 공백만 있는 값은 거절해요. 일정은 한국 시각으로 분 단위까지 기록하고 실제 달력에 있는 날짜인지 확인해요. 목록의 결과가 없으면 200과 <code>[]</code>를 반환해요.</p>
 </div></div>
 <div><h3>로그인과 의존성</h3><div>
+<p>일반·실시간 대화 전송과 매니저 일정 등록에는 <code>X-API-Key</code> 헤더가 필요해요. 키가 없거나 틀리면 모델 호출이나 일정 저장 전에 401을 반환해요. <code>requests.http</code>는 <code>.env</code>의 <code>API_URL</code>, <code>SERVICE_API_KEY</code>, <code>MANAGER_PASSWORD</code>를 읽어요.</p>
 <p>의존성은 요청을 처리하기 전에 공통으로 필요한 값이나 검사 결과를 준비하는 함수예요. 로그인한 회원의 요청에는 <code>Authorization: Bearer &lt;토큰&gt;</code>을 보내요. 서버는 토큰이 유효한지, 만료됐는지 확인하고 현재 회원을 찾아요.</p>
-<p>매니저 계정은 서버 시작 시 준비하고 회원 가입은 팬만 허용해요. 화면에서 메뉴를 숨겨도 직접 요청할 수 있으니 매니저 라우터의 <code>dependencies</code>에서 역할까지 검사해요. 요청 본문에 있는 역할이나 회원 번호로 권한을 판단하지 않아요.</p>
+<p>매니저 계정은 서버 시작 시 <code>MANAGER_PASSWORD</code>를 반영하고 회원 가입은 팬만 허용해요. 화면에서 메뉴를 숨겨도 직접 요청할 수 있으니 매니저 라우터의 <code>dependencies</code>에서 역할까지 검사해요. 요청 본문에 있는 역할이나 회원 번호로 권한을 판단하지 않아요.</p>
 </div></div>
 <div><h3>데이터 분리와 중복</h3><div>
 <p>대화와 메모는 현재 회원 번호와 아이돌 번호를 함께 사용해 분리해요. 메모를 삭제하기 전에 소유자를 확인해요. 다른 회원의 메모는 권한 오류를 구별할 수 있게 403을 제안했어요. 이 구분은 해당 번호가 존재한다는 사실을 알려줄 수 있어요.</p>
 <p>DB 연결은 요청마다 열고 닫아요. 아이디와 <code>(idol_number, starts_at)</code> 조합에 각각 중복 금지 조건을 두면 동시에 들어오는 등록 요청도 처리할 수 있어요. 다른 아이돌은 같은 시각에 일정을 잡을 수 있어요.</p>
 </div></div>
 <div><h3>오류 처리</h3><div>
-<p>잘못된 입력은 422로, 조회할 대상이 없으면 404로 구분해요. 로그인 실패와 토큰 오류는 401, 권한 부족은 403, 중복은 409예요. 대화는 메시지와 아이돌을 확인한 후에만 에이전트를 호출해요.</p>
+<p>잘못된 입력은 422로, 조회할 대상이 없으면 404로 구분해요. 서비스 API 키 누락·오류, 로그인 실패와 토큰 오류는 401, 권한 부족은 403, 중복은 409예요. 대화는 메시지와 아이돌을 확인한 후에만 에이전트를 호출해요.</p>
 <p>오류 응답은 <code>{"detail": "아이돌을 찾을 수 없습니다."}</code>처럼 이유를 담아 보낼 것을 제안해요. 검증 오류도 같은 문자열 형식을 쓰려면 <code>RequestValidationError</code> 처리기를 따로 두어야 해요. 비밀번호, 인증 헤더, 원본 요청 본문은 오류에 포함하지 않아요.</p>
 </div></div>
 <div><h3>답변과 사진</h3><div>
@@ -616,7 +640,7 @@ data: {"photo_url":"http://127.0.0.1:8000/photos/5ce456da3d3843b7993930584734df2
 </div>
 </section>
 </main>
-<footer class="wrap"><span>17일차 · API 명세 검토용</span><a href="#top">맨 위로 ↑</a></footer>
+<footer class="wrap"><span>19일차 · 챗봇 서버 API 명세</span><a href="#top">맨 위로 ↑</a></footer>
 <script>
 const streamCard = document.querySelector('#chat-stream');
 const example = streamCard.querySelector('#stream-message');

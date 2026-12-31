@@ -23,3 +23,7 @@ def insert_user(
         (login_id, password_hash, nickname, role),
     )
     return cursor.rowcount == 1
+
+
+def update_password(conn: sqlite3.Connection, user_number: int, password_hash: str) -> None:
+    conn.execute("UPDATE users SET password_hash = ? WHERE user_number = ?", (password_hash, user_number))

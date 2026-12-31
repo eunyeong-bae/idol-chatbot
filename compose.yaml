@@ -1,0 +1,32 @@
+name: idol-chatbot
+
+services:
+  nginx:
+    image: nginx:alpine
+    restart: unless-stopped
+    ports:
+      - "8001:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      app:
+        condition: service_started
+        restart: true
+
+  app:
+    image: ghcr.io/eunyeong-bae/idol-chatbot:${IMAGE_TAG:-latest}
+    build:
+      context: .
+      args:
+        GIT_SHA: ${GIT_SHA:-unknown}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      IDOL_DB_PATH: /storage/idol.db
+      IDOL_PHOTOS_DIR: /storage/photos
+      DEPLOYED_AT: ${DEPLOYED_AT:-unknown}
+    volumes:
+      - idol-data:/storage
+
+volumes:
+  idol-data:

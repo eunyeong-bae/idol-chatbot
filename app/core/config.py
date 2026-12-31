@@ -14,11 +14,16 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         extra="ignore",
         env_ignore_empty=True,
+        hide_input_in_errors=True,
     )
 
     db_path: Path = BASE_DIR / "idol.db"
     data_dir: Path = BASE_DIR / "data"
     token_ttl_seconds: int = 3600
+    service_api_key: SecretStr = Field(validation_alias="SERVICE_API_KEY")
+    manager_password: SecretStr = Field(validation_alias="MANAGER_PASSWORD")
+    git_sha: str = Field(default="unknown", validation_alias="GIT_SHA")
+    deployed_at: str = Field(default="unknown", validation_alias="DEPLOYED_AT")
     upstage_api_key: SecretStr | None = Field(default=None, validation_alias="UPSTAGE_API_KEY")
     answer_model: str = "solar-mini-4-5"
     model_call_limit: int = 5

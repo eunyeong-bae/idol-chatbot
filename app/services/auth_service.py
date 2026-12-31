@@ -31,10 +31,13 @@ def _verify_password(password: str, stored: str) -> bool:
 
 
 def ensure_manager(conn: sqlite3.Connection) -> None:
-    # 과제에서 정한 로컬 실습용 계정은 최초 한 번만 생성한다.
-    if user_store.find_by_login_id(conn, "manager") is None:
-        with conn:
-            user_store.insert_user(conn, "manager", _hash_password("manager1234"), "매니저", "manager")
+    password = settings.manager_password.get_secret_value()
+    manager = user_store.find_by_login_id(conn, "manager")
+    with conn:
+        if manager is None:
+            user_store.insert_user(conn, "manager", _hash_password(password), "매니저", "manager")
+        elif not _verify_password(password, manager["password_hash"]):
+            user_store.update_password(conn, manager["user_number"], _hash_password(password))
 
 
 def signup(conn: sqlite3.Connection, login_id: str, password: str, nickname: str) -> dict[str, str]:

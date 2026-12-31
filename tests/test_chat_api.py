@@ -38,7 +38,7 @@ def read_reply(events):
     ],
 )
 def test_rejected_messages(client, fan_a, fake_model, suffix, authenticated, idol, message, status):
-    headers = fan_a.headers if authenticated else {}
+    headers = fan_a.headers if authenticated else {"X-API-Key": fan_a.headers["X-API-Key"]}
     response = client.post(f"/idols/{idol}/messages{suffix}", headers=headers, json={"message": message})
 
     assert response.status_code == status

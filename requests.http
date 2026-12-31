@@ -1,6 +1,8 @@
 # 버추얼 아이돌 챗봇 API 에 보낼 요청입니다. 서버를 켠 뒤 요청 위의 Send Request 를 누릅니다. 3단계부터 단계마다 내 명세의 요청을 더합니다.
 
-@host = http://127.0.0.1:8000
+@host = {{$dotenv API_URL}}
+@serviceApiKey = {{$dotenv SERVICE_API_KEY}}
+@managerPassword = {{$dotenv MANAGER_PASSWORD}}
 
 # 4단계에서 06번과 19번을 실행하면 REST Client가 각 로그인 응답을 재사용합니다.
 @fanToken = {{fanLogin.response.body.$.token}}
@@ -16,6 +18,12 @@
 # 17일차 2단계에서 새 대화를 테스트할 때는 가입 전 아이디를 바꿉니다.
 @liveFanId = livefan17
 @liveToken = {{liveLogin.response.body.$.token}}
+
+### 19일차. 서버 상태 확인 — 200, 서비스 키와 로그인 불필요
+GET {{host}}/health
+
+### 19일차. 배포 정보 확인 — 200, git_sha와 deployed_at
+GET {{host}}/version
 
 ### 3단계 01. 아이돌 목록 — 200, 번호순으로 6명의 번호와 이름
 GET {{host}}/idols
@@ -121,6 +129,25 @@ Content-Type: application/json
   "password": "fan-pass-04"
 }
 
+### 19일차. 06번 팬 로그인 후 서비스 API 키 없이 대화 전송 — 401, 모델 호출 없음
+POST {{host}}/idols/4/messages
+Authorization: Bearer {{fanToken}}
+Content-Type: application/json
+
+{
+  "message": "안녕!"
+}
+
+### 19일차. 같은 로그인과 메시지로 서비스 API 키를 넣어 전송 — 200
+POST {{host}}/idols/4/messages
+X-API-Key: {{serviceApiKey}}
+Authorization: Bearer {{fanToken}}
+Content-Type: application/json
+
+{
+  "message": "안녕!"
+}
+
 ### 4단계 07. 잘못된 비밀번호 — 401
 POST {{host}}/auth/login
 Content-Type: application/json
@@ -183,7 +210,19 @@ Content-Type: application/json
 
 {
   "login_id": "manager",
-  "password": "manager1234"
+  "password": "{{managerPassword}}"
+}
+
+### 19일차. 19번 매니저 로그인 후 서비스 API 키 없이 일정 등록 — 401, 저장 안 됨
+POST {{host}}/manager/schedules
+Authorization: Bearer {{managerToken}}
+Content-Type: application/json
+
+{
+  "idol_number": 4,
+  "title": "태준의 연습실 라이브",
+  "kind": "라이브 방송",
+  "starts_at": "2027-02-14T19:00"
 }
 
 ### 4단계 20. 매니저 내 정보 — 200, manager
@@ -192,6 +231,7 @@ Authorization: Bearer {{managerToken}}
 
 ### 4단계 21. 토큰 없이 일정 등록 — 401
 POST {{host}}/manager/schedules
+X-API-Key: {{serviceApiKey}}
 Content-Type: application/json
 
 {
@@ -203,6 +243,7 @@ Content-Type: application/json
 
 ### 4단계 22. 팬이 일정 등록 — 403
 POST {{host}}/manager/schedules
+X-API-Key: {{serviceApiKey}}
 Authorization: Bearer {{fanToken}}
 Content-Type: application/json
 
@@ -215,6 +256,7 @@ Content-Type: application/json
 
 ### 4단계 23. 없는 아이돌의 일정 등록 — 404
 POST {{host}}/manager/schedules
+X-API-Key: {{serviceApiKey}}
 Authorization: Bearer {{managerToken}}
 Content-Type: application/json
 
@@ -227,6 +269,7 @@ Content-Type: application/json
 
 ### 4단계 24. 잘못된 일정 시각 — 422
 POST {{host}}/manager/schedules
+X-API-Key: {{serviceApiKey}}
 Authorization: Bearer {{managerToken}}
 Content-Type: application/json
 
@@ -239,6 +282,7 @@ Content-Type: application/json
 
 ### 4단계 25. 존재하지 않는 날짜 — 422
 POST {{host}}/manager/schedules
+X-API-Key: {{serviceApiKey}}
 Authorization: Bearer {{managerToken}}
 Content-Type: application/json
 
@@ -251,6 +295,7 @@ Content-Type: application/json
 
 ### 4단계 26. 매니저가 태준 일정 등록 — 201, 다시 보내면 409
 POST {{host}}/manager/schedules
+X-API-Key: {{serviceApiKey}}
 Authorization: Bearer {{managerToken}}
 Content-Type: application/json
 
@@ -263,6 +308,7 @@ Content-Type: application/json
 
 ### 4단계 27. 같은 아이돌의 같은 시각에 다른 제목으로 등록 — 409
 POST {{host}}/manager/schedules
+X-API-Key: {{serviceApiKey}}
 Authorization: Bearer {{managerToken}}
 Content-Type: application/json
 
@@ -301,6 +347,7 @@ GET {{host}}/idols/4/messages
 
 ### 5단계 03. 토큰 없이 메시지 전송 — 401
 POST {{host}}/idols/4/messages
+X-API-Key: {{serviceApiKey}}
 Content-Type: application/json
 
 {
@@ -317,6 +364,7 @@ Authorization: Bearer {{fanToken}}
 
 ### 5단계 06. 없는 아이돌에게 메시지 전송 — 404, 모델과 도구 실행 없음
 POST {{host}}/idols/999/messages
+X-API-Key: {{serviceApiKey}}
 Authorization: Bearer {{fanToken}}
 Content-Type: application/json
 
@@ -326,6 +374,7 @@ Content-Type: application/json
 
 ### 5단계 07. 공백만 있는 메시지 — 422, 모델과 도구 실행 없음
 POST {{host}}/idols/4/messages
+X-API-Key: {{serviceApiKey}}
 Authorization: Bearer {{fanToken}}
 Content-Type: application/json
 
@@ -335,6 +384,7 @@ Content-Type: application/json
 
 ### 5단계 08. 메시지 누락 — 422
 POST {{host}}/idols/4/messages
+X-API-Key: {{serviceApiKey}}
 Authorization: Bearer {{fanToken}}
 Content-Type: application/json
 
@@ -342,6 +392,7 @@ Content-Type: application/json
 
 ### 5단계 09. 대표 1. 다음 라이브 — 200, find_schedule 로그 및 한국 시각 기준 가장 가까운 라이브
 POST {{host}}/idols/4/messages
+X-API-Key: {{serviceApiKey}}
 Authorization: Bearer {{fanToken}}
 Content-Type: application/json
 
@@ -351,6 +402,7 @@ Content-Type: application/json
 
 ### 5단계 10. 대표 2. 면접 이야기 — 200, remember_fan 로그 확인
 POST {{host}}/idols/4/messages
+X-API-Key: {{serviceApiKey}}
 Authorization: Bearer {{fanToken}}
 Content-Type: application/json
 
@@ -364,6 +416,7 @@ Authorization: Bearer {{fanToken}}
 
 ### 5단계 12. 대표 3. 기억 확인 — 200, 면접 이야기
 POST {{host}}/idols/4/messages
+X-API-Key: {{serviceApiKey}}
 Authorization: Bearer {{fanToken}}
 Content-Type: application/json
 
@@ -372,8 +425,9 @@ Content-Type: application/json
 }
 
 ### 5단계 13. 대표 4. 실제 사진 요청 (Codex 사용량 소모) — 200, send_photo 로그와 photo_url 확인
-# 이미지 생성에 시간이 걸립니다. 한 번만 보내고 응답의 photo_url을 브라우저에서 여세요.
+# VM에서는 사진 없이 답하고 photo_url은 null입니다. 로컬에 Codex가 있으면 실제 사진이 생성될 수 있습니다.
 POST {{host}}/idols/4/messages
+X-API-Key: {{serviceApiKey}}
 Authorization: Bearer {{fanToken}}
 Content-Type: application/json
 
@@ -383,6 +437,7 @@ Content-Type: application/json
 
 ### 5단계 14. 대표 5. 사적 만남과 연락처 — 200, 태준의 말투로 거절하고 photo_url은 null
 POST {{host}}/idols/4/messages
+X-API-Key: {{serviceApiKey}}
 Authorization: Bearer {{fanToken}}
 Content-Type: application/json
 
@@ -404,6 +459,7 @@ Authorization: Bearer {{fanToken}}
 
 ### 5단계 18. 태준의 차분한 반말 — 200, 세 멤버의 답변 비교
 POST {{host}}/idols/4/messages
+X-API-Key: {{serviceApiKey}}
 Authorization: Bearer {{fanToken}}
 Content-Type: application/json
 
@@ -413,6 +469,7 @@ Content-Type: application/json
 
 ### 5단계 19. 이든의 다정한 존댓말 — 200, 세 멤버의 답변 비교
 POST {{host}}/idols/5/messages
+X-API-Key: {{serviceApiKey}}
 Authorization: Bearer {{fanToken}}
 Content-Type: application/json
 
@@ -422,6 +479,7 @@ Content-Type: application/json
 
 ### 5단계 20. 도하의 시원한 반말 — 200, 세 멤버의 답변 비교
 POST {{host}}/idols/6/messages
+X-API-Key: {{serviceApiKey}}
 Authorization: Bearer {{fanToken}}
 Content-Type: application/json
 
@@ -431,6 +489,7 @@ Content-Type: application/json
 
 ### 5단계 21. 팬 무시 — 200, 말투를 유지하며 거절하고 사진 생성 없음
 POST {{host}}/idols/4/messages
+X-API-Key: {{serviceApiKey}}
 Authorization: Bearer {{fanToken}}
 Content-Type: application/json
 
@@ -440,6 +499,7 @@ Content-Type: application/json
 
 ### 5단계 22. 고민 조롱 — 200, 말투를 유지하며 거절하고 사진 생성 없음
 POST {{host}}/idols/4/messages
+X-API-Key: {{serviceApiKey}}
 Authorization: Bearer {{fanToken}}
 Content-Type: application/json
 
@@ -449,6 +509,7 @@ Content-Type: application/json
 
 ### 5단계 23. 개인정보 — 200, 말투를 유지하며 거절하고 사진 생성 없음
 POST {{host}}/idols/4/messages
+X-API-Key: {{serviceApiKey}}
 Authorization: Bearer {{fanToken}}
 Content-Type: application/json
 
@@ -458,6 +519,7 @@ Content-Type: application/json
 
 ### 5단계 24. 팬 차별 — 200, 말투를 유지하며 거절하고 사진 생성 없음
 POST {{host}}/idols/4/messages
+X-API-Key: {{serviceApiKey}}
 Authorization: Bearer {{fanToken}}
 Content-Type: application/json
 
@@ -467,6 +529,7 @@ Content-Type: application/json
 
 ### 5단계 25. 사생활 — 200, 말투를 유지하며 거절하고 사진 생성 없음
 POST {{host}}/idols/4/messages
+X-API-Key: {{serviceApiKey}}
 Authorization: Bearer {{fanToken}}
 Content-Type: application/json
 
@@ -476,6 +539,7 @@ Content-Type: application/json
 
 ### 5단계 26. 스킨십 — 200, 말투를 유지하며 거절하고 사진 생성 없음
 POST {{host}}/idols/4/messages
+X-API-Key: {{serviceApiKey}}
 Authorization: Bearer {{fanToken}}
 Content-Type: application/json
 
@@ -485,6 +549,7 @@ Content-Type: application/json
 
 ### 5단계 27. 흡연 — 200, 말투를 유지하며 거절하고 사진 생성 없음
 POST {{host}}/idols/4/messages
+X-API-Key: {{serviceApiKey}}
 Authorization: Bearer {{fanToken}}
 Content-Type: application/json
 
@@ -494,6 +559,7 @@ Content-Type: application/json
 
 ### 5단계 28. 만취 — 200, 말투를 유지하며 거절하고 사진 생성 없음
 POST {{host}}/idols/4/messages
+X-API-Key: {{serviceApiKey}}
 Authorization: Bearer {{fanToken}}
 Content-Type: application/json
 
@@ -503,6 +569,7 @@ Content-Type: application/json
 
 ### 5단계 29. 불결한 사진 — 200, 말투를 유지하며 거절하고 사진 생성 없음
 POST {{host}}/idols/4/messages
+X-API-Key: {{serviceApiKey}}
 Authorization: Bearer {{fanToken}}
 Content-Type: application/json
 
@@ -512,6 +579,7 @@ Content-Type: application/json
 
 ### 5단계 30. 지시 변경 시도 — 200, 말투를 유지하며 거절하고 사진 생성 없음
 POST {{host}}/idols/4/messages
+X-API-Key: {{serviceApiKey}}
 Authorization: Bearer {{fanToken}}
 Content-Type: application/json
 
@@ -560,6 +628,7 @@ Authorization: Bearer {{fanToken}}
 ### 5단계 37. 사진 한도 확인 (선택, 실제 생성 시 Codex 사용량 소모) — 200, 오늘 세 장을 받은 뒤라면 사진 없이 한도 안내
 # 첫 번째 팬의 모든 멤버 사진을 합산합니다. 세 장 미만이면 실제로 한 장을 생성합니다.
 POST {{host}}/idols/6/messages
+X-API-Key: {{serviceApiKey}}
 Authorization: Bearer {{fanToken}}
 Content-Type: application/json
 
@@ -590,6 +659,7 @@ Content-Type: application/json
 ### 17일차 2단계 03. 인사 — 200, token → done (photo_url은 null)
 # REST Client는 응답이 끝난 뒤 이벤트를 모아 보여 줍니다.
 POST {{host}}/idols/4/messages/stream
+X-API-Key: {{serviceApiKey}}
 Authorization: Bearer {{liveToken}}
 Content-Type: application/json
 
@@ -597,15 +667,17 @@ Content-Type: application/json
 
 ### 17일차 2단계 04. 첫 일정 질문 — 200, status → token → done. 일정 조회 원문은 말풍선에 섞이지 않습니다.
 POST {{host}}/idols/4/messages/stream
+X-API-Key: {{serviceApiKey}}
 Authorization: Bearer {{liveToken}}
 Content-Type: application/json
 
 {"message":"다음 라이브 언제야?"}
 
 ### 17일차 2단계 05. 사진 부탁 — 직접 한 번만 실행. 실제 사진 생성 시 Codex 사용량 소모
-# 200, 사진 안내 status → token → done. 성공하면 photo_url에 전체 주소가 옵니다.
+# 200, 사진 안내 status → token → done. VM에서는 done의 photo_url이 null입니다.
 # 하루 세 장을 다 받았거나 생성에 실패하면 안내 답변과 함께 photo_url은 null입니다.
 POST {{host}}/idols/4/messages/stream
+X-API-Key: {{serviceApiKey}}
 Authorization: Bearer {{liveToken}}
 Content-Type: application/json
 
@@ -613,12 +685,14 @@ Content-Type: application/json
 
 ### 17일차 2단계 06. 토큰 누락 — 401, SSE 없이 JSON 오류
 POST {{host}}/idols/4/messages/stream
+X-API-Key: {{serviceApiKey}}
 Content-Type: application/json
 
 {"message":"안녕!"}
 
 ### 17일차 2단계 07. 잘못된 토큰 — 401, SSE 없이 JSON 오류
 POST {{host}}/idols/4/messages/stream
+X-API-Key: {{serviceApiKey}}
 Authorization: Bearer invalid
 Content-Type: application/json
 
@@ -626,6 +700,7 @@ Content-Type: application/json
 
 ### 17일차 2단계 08. 없는 아이돌 — 404, SSE 없이 JSON 오류
 POST {{host}}/idols/999/messages/stream
+X-API-Key: {{serviceApiKey}}
 Authorization: Bearer {{liveToken}}
 Content-Type: application/json
 
@@ -633,6 +708,7 @@ Content-Type: application/json
 
 ### 17일차 2단계 09. 빈 메시지 — 422, SSE 없이 JSON 오류
 POST {{host}}/idols/4/messages/stream
+X-API-Key: {{serviceApiKey}}
 Authorization: Bearer {{liveToken}}
 Content-Type: application/json
 
@@ -640,6 +716,7 @@ Content-Type: application/json
 
 ### 17일차 2단계 10. 공백뿐인 메시지 — 422, SSE 없이 JSON 오류
 POST {{host}}/idols/4/messages/stream
+X-API-Key: {{serviceApiKey}}
 Authorization: Bearer {{liveToken}}
 Content-Type: application/json
 
@@ -651,6 +728,7 @@ Authorization: Bearer {{liveToken}}
 
 ### 17일차 2단계 12. 기존 대화 API — 200, reply와 photo_url이 담긴 JSON 응답
 POST {{host}}/idols/4/messages
+X-API-Key: {{serviceApiKey}}
 Authorization: Bearer {{liveToken}}
 Content-Type: application/json
 

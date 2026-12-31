@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException
 
-from app.api.deps import ConnectionDep, require_manager
+from app.api.deps import ConnectionDep, require_manager, require_service_api_key
 from app.api.schemas import ErrorResponse, Schedule, ScheduleRequest
 from app.services import schedule_service
 from app.services.idol_service import IdolNotFoundError
@@ -8,9 +8,9 @@ from app.services.idol_service import IdolNotFoundError
 router = APIRouter(
     prefix="/manager",
     tags=["매니저"],
-    dependencies=[Depends(require_manager)],
+    dependencies=[Depends(require_service_api_key), Depends(require_manager)],
     responses={
-        401: {"model": ErrorResponse, "description": "토큰 누락, 오류 또는 만료"},
+        401: {"model": ErrorResponse, "description": "로그인 토큰 오류 또는 서비스 API 키 누락·오류"},
         403: {"model": ErrorResponse, "description": "매니저 권한 없음"},
     },
 )
