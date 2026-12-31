@@ -225,13 +225,13 @@ Codex 의 모델은 평소처럼 **GPT-6 Luna High**, 권한은 3일차에 정�
   ```text
   바뀐 파일의 목록을 먼저 보여 줘. 내가 승인하면 commit 하고 deploy 브랜치를 push 해 줘
   ```
-- [ ] GitHub 에서 PR 을 열고 검사가 통과하는지 보기. PR 은 3단계에서 이 브랜치의 코드가 VM 에서 실행되는지 확인한 뒤 병합합니다
+- [v] GitHub 에서 PR 을 열고 검사가 통과하는지 보기. PR 은 3단계에서 이 브랜치의 코드가 VM 에서 실행되는지 확인한 뒤 병합합니다
 
 ### 3단계 VM 에 첫 배포
 
 **목표:** Codex 가 VM 에 챗봇을 배포하게 하고, 배포 주소로 확인합니다.
 
-- [ ] VM 이 중지돼 있으면 시작하고, 방화벽 규칙 만들기. 순서는 사이트 문서 [VM 준비](https://sookmyung-sesac-ai-classroom.vercel.app/docs/guide-vm-setup)의 04절과 같고, 값만 아래처럼 정합니다
+- [v] VM 이 중지돼 있으면 시작하고, 방화벽 규칙 만들기. 순서는 사이트 문서 [VM 준비](https://sookmyung-sesac-ai-classroom.vercel.app/docs/guide-vm-setup)의 04절과 같고, 값만 아래처럼 정합니다
 
   | 항목 | 정할 값 |
   |---|---|
@@ -240,36 +240,39 @@ Codex 의 모델은 평소처럼 **GPT-6 Luna High**, 권한은 3일차에 정�
   | 소스 IPv4 범위 | `0.0.0.0/0` |
   | 프로토콜과 포트 | TCP `8001` |
 
-- [ ] Codex 에게 VM 배포 요청하기. `고정외부IP` 는 `shop-ip` 의 주소입니다
+- [v] Codex 에게 VM 배포 요청하기. `고정외부IP` 는 `shop-ip` 의 주소입니다
   ```text
   deploy 브랜치의 챗봇을 내 VM 에 배포하고 싶어. VM 에는 ssh -i $HOME/.ssh/shop-vm student@고정외부IP 로 접속하면 돼.
   VM 의 ~/idol-chatbot 폴더에 이 저장소의 deploy 브랜치를 받고, 내 컴퓨터의 .env 를 scp 로 그 폴더에 복사한 뒤, Docker Compose 로 이미지를 빌드해 실행해 줘.
   실행할 명령과 명령마다의 뜻을 먼저 보여 줘. 내가 승인하면 실행하고, 두 컨테이너의 상태와 http://고정외부IP:8001/health 의 응답을 알려 줘. 응답이 오면 내 컴퓨터의 .env 에 있는 API_URL 을 http://고정외부IP:8001 로 바꿔 줘
   ```
-- [ ] 명령을 읽고 승인하기. 실습 4단계에서 입력한 명령과 비교해 보고, 쇼핑몰의 컨테이너나 폴더를 바꾸는 명령이 있으면 이유를 묻습니다
-- [ ] `requests.http` 로 배포 주소 확인하기. 배포 주소는 HTTP 라서 비밀번호와 서비스 API 키가 암호화되지 않습니다. 평소에 쓰는 비밀번호로 가입하지 않습니다
+- [v] 명령을 읽고 승인하기. 실습 4단계에서 입력한 명령과 비교해 보고, 쇼핑몰의 컨테이너나 폴더를 바꾸는 명령이 있으면 이유를 묻습니다
+  - VM에서 `deploy` 브랜치의 `b327f1d`를 빌드했다. `docker compose ps`에서 앱과 nginx 모두 실행 중이고 nginx만 8001번 포트를 공개했다.
+  - 시작 직후 외부 `/health` 요청은 502였지만, 별도 수정 없이 재확인했을 때 연속 두 번 200과 `{"status":"ok"}`를 받았다. 이후 로컬 `API_URL`을 VM 주소로 변경했다.
+- [v] `requests.http` 로 배포 주소 확인하기. 배포 주소는 HTTP 라서 비밀번호와 서비스 API 키가 암호화되지 않습니다. 평소에 쓰는 비밀번호로 가입하지 않습니다
 
-  | 확인할 것 | 기대하는 결과 |
-  |---|---|
-  | `/health` | 200 |
-  | `/version` | 200. 두 값은 `unknown` 이어도 됨. 4단계의 자동 배포부터 값이 나옴 |
-  | 로그인한 뒤 서비스 API 키 없이 보낸 대화 요청 | 401, `detail` 은 서비스 API 키 안내 |
-  | 로그인한 뒤 서비스 API 키를 넣어 보낸 대화 요청 | 200, 아이돌의 답 |
-  | 사진을 부탁하는 대화 요청 | 200, 사진 없이 답이 옴(`image_url` 은 `null`) |
-  | `MANAGER_PASSWORD` 로 매니저 로그인 | 200 |
+  | 확인할 것 | 기대하는 결과 | 배포 서버에서 확인한 결과 |
+  |---|---|---|
+  | [v] `/health` | 200 | 200, `{"status":"ok"}` |
+  | [v] `/version` | 200. 두 값은 `unknown` 이어도 됨. 4단계의 자동 배포부터 값이 나옴 | 버전 응답 확인 |
+  | [v] 로그인한 뒤 서비스 API 키 없이 보낸 대화 요청 | 401, `detail` 은 서비스 API 키 안내 | 401, 서비스 API 키가 필요하다는 안내 확인 |
+  | [v] 로그인한 뒤 서비스 API 키를 넣어 보낸 대화 요청 | 200, 아이돌의 답 | 200, 아이돌 답변 확인 |
+  | [v] 사진을 부탁하는 대화 요청 | 200, 사진 없이 답이 옴 | 200, 텍스트 답변과 `photo_url: null` 확인 |
+  | [v] `MANAGER_PASSWORD` 로 매니저 로그인 | 200 | 200, 로그인 토큰 발급 확인 |
 
 - [ ] 기대와 다르면 응답을 Codex 에게 보내 VM 의 로그에서 원인을 찾고, 고친 코드를 push 해 VM 에 다시 배포하게 하기
-- [ ] 모두 맞으면 GitHub 에서 PR 을 병합하고, Codex 에게 main 으로 바꾸기 요청하기
+- [v] 배포 결과를 확인한 뒤 GitHub에서 `deploy` PR을 `main`에 병합하기
+- [v] Codex에게 VM과 로컬의 `main`을 최신으로 맞추고 로컬에 `idol-cd` 브랜치를 만들도록 요청하기
   ```text
   PR 을 병합했어. VM 의 ~/idol-chatbot 을 main 브랜치의 최신 코드로 바꿔 줘. 내 컴퓨터에서도 main 의 최신 코드를 받고, 새 브랜치 idol-cd 를 만들어 줘
   ```
-- [ ] 05절의 "2단계"와 "3단계" 적기
+- [v] 05절의 "2단계"와 "3단계" 적기
 
 ### 4단계 CD 워크플로 만들기
 
 **목표:** 언제, 무엇을, 어떤 순서로 배포할지 직접 설계하고, main 에 병합하면 자동으로 배포하는 CD 워크플로를 Codex 와 만듭니다.
 
-- [ ] 아래 질문에 답해 내 CD 설계를 05절의 "4단계"에 적기
+- [v] 아래 질문에 답해 내 CD 설계를 05절의 "4단계"에 적기
 
   | 정할 것 | 스스로 답할 질문 |
   |---|---|
@@ -279,37 +282,41 @@ Codex 의 모델은 평소처럼 **GPT-6 Luna High**, 권한은 3일차에 정�
   | 확인 | 새 코드가 잘 배포됐는지 무엇으로 확인하는가? |
   | 실패 | 새 컨테이너가 응답하지 않으면 어떻게 하는가? |
 
-- [ ] Codex 에게 내 CD 설계를 설명하고 보완할 점 묻기
+- [v] Codex 에게 내 CD 설계를 설명하고 보완할 점 묻기
   ```text
   이 버추얼 아이돌 챗봇을 GitHub Actions 로 내 VM 에 자동 배포하는 CD 워크플로를 만들고 싶어.
   PR 에서는 검사만 하고, main 에 병합한 코드가 검사를 통과했을 때만 배포하려고 해. 이미지는 GitHub Actions 에서 빌드해 GHCR 에 올리고, SSH 로 VM 에 접속해 (VM 에서 할 일)을 차례로 실행하게 할게. 배포한 뒤에는 (확인할 방법)으로 확인하고, 실패하면 (실패했을 때 할 일)을 하게 하려고 해.
   .github/workflows 폴더와 compose.yaml, nginx.conf 를 읽고, 이 설계에 부족한 점이나 보완할 점이 있는지 이유와 함께 알려 줘. 파일은 아직 고치지 마
   ```
-- [ ] 아래 질문으로 직접 검토하기
+- [v] 아래 질문으로 직접 검토하기
 
   | 검토할 것 | 스스로 답할 질문 |
   |---|---|
-  | 보완할 점 | Codex 가 알려 준 것이 이 과제에 꼭 필요한가? |
-  | 권한과 비밀 값 | 워크플로에 필요한 권한만 주는가? 접속 정보는 GitHub Secrets 에서만 읽는가? |
-  | 데이터 | 다시 배포해도 VM 의 `.env` 와 회원, 대화가 그대로 남는가? |
+  | [v] 보완할 점 | Codex 가 알려 준 것이 이 과제에 꼭 필요한가? |
+  | [v] 권한과 비밀 값 | 워크플로에 필요한 권한만 주는가? 접속 정보는 GitHub Secrets 에서만 읽는가? |
+  | [v] 데이터 | 다시 배포해도 VM 의 `.env` 와 회원, 대화가 그대로 남는가? |
 
-- [ ] 반영할 항목을 고르고 이유를 05절의 "4단계"에 적은 뒤, Codex 에게 CD 워크플로 만들기 요청하기. 반영할 항목이 없으면 첫 문장을 "내 설계대로 할게" 로 바꿉니다
+- [v] 반영할 항목을 고르고 이유를 05절의 "4단계"에 적은 뒤, Codex 에게 CD 워크플로 만들기 요청하기. 반영할 항목이 없으면 첫 문장을 "내 설계대로 할게" 로 바꿉니다
   ```text
   보완할 점 가운데 (고른 항목)을 내 설계에 더할게. VM 의 챗봇 폴더는 ~/idol-chatbot 이고, SSH 접속 정보는 GitHub Secrets 의 VM_HOST, VM_USER, VM_SSH_KEY 에서 읽게 해 줘. 워크플로에 더할 내용을 먼저 보여 주고, 내가 승인하면 파일을 고쳐 줘
   ```
-- [ ] 워크플로가 내 설계와 같은 조건과 순서로 실행되는지 읽어 보고 승인하기
-- [ ] Codex 에게 배포용 SSH 키 만들기 요청하기. 쇼핑몰의 개인키는 VM 에서 지웠고, GitHub Secrets 에 넣은 값은 다시 볼 수 없으므로 새로 만듭니다
+- [v] 워크플로가 내 설계와 같은 조건과 순서로 실행되는지 읽어 보고 승인하기
+  - [CI 워크플로](.github/workflows/ci.yml)에 `quality-check → build-and-push → deploy` 순서로 작업을 연결했다. 기존 GHCR 패키지가 비공개인지 먼저 확인하고, VM 접속 시에는 첫 배포 때 저장된 SSH 호스트 공개키와 대조한다.
+  - 로컬에서 GitHub Actions 문법 검사와 모의 실행 10건, Ruff, mypy, pytest 22건을 통과했다. 실제 GHCR 업로드와 VM 자동 배포는 PR 병합 후 확인한다.
+- [v] Codex 에게 배포용 SSH 키 만들기 요청하기. 쇼핑몰의 개인키는 VM 에서 지웠고, GitHub Secrets 에 넣은 값은 다시 볼 수 없으므로 새로 만듭니다
   ```text
   GitHub Actions 가 VM 에 접속할 때만 쓸 SSH 키를 새로 만들고 싶어. VM 의 ~/.ssh/idol_deploy_key 에 암호 없이 만들고, 공개키는 VM 의 ~/.ssh/authorized_keys 끝에 더해 줘. 개인키의 내용은 출력하지 마.
   실행할 명령과 명령마다의 뜻을 먼저 보여 주고, 내가 승인하면 실행해 줘
   ```
-- [ ] 명령을 읽고 승인한 뒤, VS Code 의 터미널에서 개인키의 내용 보기. `ssh` 명령 뒤에 큰따옴표로 적은 명령은 VM 에서 실행됩니다
+- [v] 명령을 읽고 승인한 뒤 VM에서 배포용 Ed25519 키 생성 및 공개키 등록 확인하기
+  - 기존 `authorized_keys` 내용을 유지하고 새 공개키를 마지막 줄에 한 번만 추가했다. 개인키와 `authorized_keys`는 권한 `600`, 공개키는 `644`로 확인했다.
+- [v] VS Code 의 터미널에서 개인키의 내용 보기. `ssh` 명령 뒤에 큰따옴표로 적은 명령은 VM 에서 실행됩니다
 
   ```bash
   ssh -i $HOME/.ssh/shop-vm student@고정외부IP "cat ~/.ssh/idol_deploy_key"
   ```
 
-- [ ] `idol-chatbot` 저장소의 **Settings > Secrets and variables > Actions** 에서 **New repository secret** 으로 셋 등록하기. 개인키는 Codex 의 대화에 붙여 넣지 않습니다
+- [v] `idol-chatbot` 저장소의 **Settings > Secrets and variables > Actions** 에서 **New repository secret** 으로 셋 등록하기. 개인키는 Codex 의 대화에 붙여 넣지 않습니다
 
   | 이름 | 넣을 값 |
   |---|---|
@@ -317,7 +324,7 @@ Codex 의 모델은 평소처럼 **GPT-6 Luna High**, 권한은 3일차에 정�
   | `VM_USER` | `student` |
   | `VM_SSH_KEY` | 터미널에 나온 개인키 전체(`BEGIN` 줄부터 `END` 줄까지) |
 
-- [ ] Codex 에게 commit 과 push 요청하기
+- [v] Codex 에게 commit 과 push 요청하기
   ```text
   바뀐 파일의 목록을 먼저 보여 줘. 내가 승인하면 commit 하고 idol-cd 브랜치를 push 해 줘
   ```
@@ -456,17 +463,48 @@ Codex 의 모델은 평소처럼 **GPT-6 Luna High**, 권한은 3일차에 정�
   VM이 재시작되면 두 컨테이너가 다시 실행되도록 하고, `/version`의 배포 시각은 배포할 때만 갱신하기로 했다. 그래야 재시작해도 마지막 배포 시각을 확인할 수 있다. nginx에서 서비스 키를 중복 검사하지 않고 FastAPI 한 곳에서 관리한다. VM에 Codex를 별도로 설치하는 방안도 제외했다. [사진 도구](app/agents/tools.py)가 이미 생성 실패를 처리하므로 사진 없이 대화가 이어지는지 확인하면 된다.
 
 ### 2단계 구현
-- 직접 읽고 고친 것(`nginx.conf`, `compose.yaml` 포함):
-- PR 주소:
+
+- **외부 요청과 실시간 답변** — [compose.yaml](compose.yaml)에서 nginx에만 `8001:80`을 설정했다. 기존 쇼핑몰이 VM의 80번 포트를 쓰고 있어서 챗봇은 8001번으로 분리했다. [nginx.conf](nginx.conf)에서는 요청을 내부 주소 `http://app:8000`으로 전달한다. 사진 주소에 외부 포트가 남도록 `Host`에 `$http_host`를 전달하고, 실시간 답변이 한꺼번에 오지 않도록 `proxy_buffering off`를 설정했다.
+- **데이터와 실행 권한** — 앱의 `/storage`에 `idol-data` 볼륨을 연결해 DB와 사진을 함께 보관하도록 했다. [Dockerfile](Dockerfile)에서 앱 전용 사용자 `idol`에게 이 폴더의 쓰기 권한을 줬다. [Docker 제외 목록](.dockerignore)에는 로컬 DB, 사진과 환경 파일을 넣었다.
+- **인증과 테스트** — [공통 키 검사](app/api/deps.py)를 일반·실시간 대화 전송과 일정 등록에 적용했다. [매니저 계정 처리](app/services/auth_service.py)도 수정해 기존 계정에 새 비밀번호가 반영되도록 했다. [배포 테스트 7개](tests/test_deploy.py)를 추가한 뒤 로컬에서 `22 passed`를 확인했고 PR의 CI 검사도 통과했다.
+- **PR 주소** — [#2 · deploy → main](https://github.com/eunyeong-bae/idol-chatbot/pull/2)
 
 ### 3단계 첫 배포
-- 배포 주소:
-- 겪은 오류와 고친 방법:
+
+- **배포 주소** — [챗봇 API](http://34.64.48.231:8001/docs) · [서버 상태](http://34.64.48.231:8001/health)
+- **첫 배포와 오류 확인** — VM의 `~/idol-chatbot`에서 `deploy` 브랜치의 `b327f1d`를 `docker compose up -d --build`로 실행했다. 두 컨테이너가 모두 `Up`으로 표시됐지만 처음에는 외부 `/health` 요청에 nginx가 `502 Bad Gateway`를 반환했다. 설정을 바꾸거나 재시작하지 않고 잠시 뒤 다시 요청하니 연속 두 번 `200`과 `{"status":"ok"}`가 왔다. 이후 배포를 확인할 때는 컨테이너 상태와 외부 응답을 함께 보기로 했다.
+- **배포 주소에서 확인한 결과** — 팬으로 로그인한 뒤 같은 메시지를 보냈다. 서비스 키를 빼면 `401`, 넣으면 `200`과 아이돌의 답변이 왔다. 사진을 부탁했을 때도 글로 답했고 `photo_url`은 `null`이었다. 매니저 로그인도 `200`으로 성공했다.
+- **병합 후 확인** — PR #2를 병합하고 VM과 로컬의 `main`, 로컬에서 새로 만든 `idol-cd`가 모두 `2b90786`을 가리키는지 확인했다. `git diff deploy main`에 파일 차이가 없어 첫 배포 컨테이너를 그대로 유지했다.
 
 ### 4단계 자동 배포
-- 정한 배포 조건, GitHub Actions 와 VM 에서 하는 일, 이유:
-- 배포를 확인하는 방법과 실패했을 때 할 일:
-- 반영한 보완할 점과 반영하지 않은 보완할 점, 각각의 이유:
+
+#### CD 설계
+
+1. **언제 배포할까?** PR에서는 [기존 CI](.github/workflows/ci.yml)의 Ruff 린트·포맷 검사, mypy, pytest만 실행한다. PR을 병합해 `main`에 변경이 들어오면 병합된 코드로 같은 검사를 다시 한다. [GitHub Actions의 작업 의존성](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idneeds)을 이용해 검사에 성공해야 이미지를 올리고, 이미지 업로드까지 성공해야 VM 배포를 시작하도록 한다.
+2. **어떤 이미지를 배포할까?** GitHub Actions에서 [Dockerfile](Dockerfile)로 앱 이미지를 빌드해 GitHub의 이미지 저장소인 GHCR에 올린다. 이미지 이름은 `ghcr.io/eunyeong-bae/idol-chatbot`으로 하고, 태그와 빌드 인자 `GIT_SHA`에 검사한 커밋의 전체 식별자(SHA)를 똑같이 넣는다. 이렇게 하면 이미지와 `/version` 응답을 같은 커밋과 대조할 수 있다.
+3. **VM에서 어떤 순서로 실행할까?** GitHub Secrets의 `VM_HOST`, `VM_USER`, `VM_SSH_KEY`로 SSH에 접속해 `~/idol-chatbot`에서만 작업한다.
+   - 원격 `main`을 가져온 뒤 최신 커밋이 배포 대상과 다르면 오래된 배포를 중단한다. 일치하면 해당 커밋까지 로컬 `main`을 갱신해 [compose.yaml](compose.yaml)과 [nginx.conf](nginx.conf)를 이미지와 같은 버전으로 맞춘다.
+   - 배포 작업의 `GITHUB_TOKEN`을 SSH 연결의 표준 입력으로 전달해 VM에서 `docker login ghcr.io --password-stdin`으로 임시 인증한다. 이때 GitHub 사용자 이름도 지정한다. 인증 정보는 이번 배포 전용 임시 Docker 설정 폴더에만 저장하고, 성공과 실패에 관계없이 작업이 끝날 때 정리한다.
+   - `IMAGE_TAG`에 배포 대상 SHA를 지정하고 `docker compose pull app`으로 해당 비공개 이미지를 먼저 받는다. 인증이나 다운로드에 실패하면 기존 컨테이너를 교체하지 않는다.
+   - `DEPLOYED_AT`에 이번 배포 시각을 한 번만 지정한다. [`docker compose up -d --no-build --force-recreate`](https://docs.docker.com/reference/cli/docker/compose/up/)로 앱과 nginx를 함께 다시 만들어 변경된 설정을 읽게 한다. VM의 `.env`와 회원·대화가 담긴 `idol-data` 볼륨은 그대로 사용한다.
+4. **성공 여부를 어떻게 확인할까?** 배포 작업에서 VM의 nginx를 거쳐 `http://127.0.0.1:8001/health`가 HTTP 200과 `{"status":"ok"}`를 반환하는지 확인한다. 작업이 끝나면 외부 [버전 조회](http://34.64.48.231:8001/version)의 `git_sha`를 병합한 커밋과 직접 비교한다. 같은 팬 계정으로 다시 로그인해 `GET /idols/4/messages`에서 첫 배포 때 태준과 나눈 대화가 남았는지도 확인한다.
+5. **응답이 없으면 어떻게 할까?** 첫 배포 때 컨테이너가 실행 중이어도 잠시 502가 나온 뒤 정상화됐다. 그래서 5초 간격으로 최대 2분 동안 상태를 확인하기로 했다. 그 안에 정상 응답이 없으면 배포 작업을 실패로 표시한다. 챗봇 컨테이너 상태와 로그로 원인을 확인하고, 코드 문제는 수정 PR을 병합해 다시 배포한다. 접속 정보만 잘못됐다면 Secrets를 수정하고 실패한 작업만 다시 실행한다.
+
+#### 반영한 보완 사항과 이유
+
+- **GHCR 이미지 비공개 유지** — 배포용 이미지를 받을 수 있는 대상을 제한하기 위해 `idol-chatbot` 패키지는 GHCR의 기본값인 Private으로 유지하기로 했다. 첫 업로드 후 패키지가 이 저장소에 연결되어 있고 워크플로에 읽기 권한이 있는지 확인한다. 비공개 이미지에서도 `.env`, DB, 사용자가 받은 사진은 제외한다. [GitHub 컨테이너 레지스트리 인증 안내](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry)
+- **작업별 권한 분리** — PR 검사에는 `contents: read`, 빌드와 업로드에는 `contents: read`와 `packages: write`, VM 배포에는 `packages: read`만 부여한다. GHCR 인증에는 각 작업에서 GitHub Actions가 발급한 `GITHUB_TOKEN`을 사용한다. SSH 접속 정보는 배포 작업에서만 GitHub Secrets의 `VM_HOST`, `VM_USER`, `VM_SSH_KEY`로 읽는다.
+- **배포 실패 처리와 데이터 보존** — 이미지 다운로드가 실패하면 기존 컨테이너를 유지한다. 교체 후에는 첫 배포 때 겪은 일시적인 502와 지속적인 장애를 구분하기 위해 위의 재시도 기준을 적용한다. 재배포해도 VM의 `.env`와 `idol-data` 볼륨을 그대로 사용하고, 기존 대화가 남았는지는 배포 후 직접 확인한다.
+
+#### 제외한 보완 사항과 이유
+
+- **동시 배포 방지 설정** — 혼자 작업하면서 한 번의 배포를 확인한 뒤 다음 PR을 병합하므로 이번에는 `concurrency` 설정을 생략한다. 배포 직전 커밋 비교는 유지한다. 이 비교만으로 동시에 시작한 두 배포가 겹치는 상황까지 막을 수는 없다.
+- **장기 토큰 발급과 VM 상시 로그인** — 배포할 때만 임시 인증하면 되므로 별도 개인 토큰을 발급하거나 VM의 기본 Docker 설정에 인증 정보를 남기지 않는다.
+- **자동 롤백** — 이전 이미지와 설정을 함께 복구하는 절차를 추가하는 대신 실패 원인을 확인한 뒤 다시 배포하기로 했다. 그동안 서비스에 접속하지 못할 수 있다.
+- **외부 버전 자동 검증** — 외부에서 `/version`을 자동으로 대조하는 작업은 선택 심화에 해당하므로 이번에는 직접 확인한다.
+
+#### 배포 결과
+
 - PR 주소:
 - 배포한 commit 과 `/version` 의 값:
 - 자동 배포 뒤에 대화가 남았는지:

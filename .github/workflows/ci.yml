@@ -40,3 +40,125 @@ jobs:
 
       - name: pytest 테스트
         run: uv run pytest -v
+
+  build-and-push:
+    needs: quality-check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/eunyeong-bae/idol-chatbot
+
+    steps:
+      - name: 검사한 커밋 가져오기
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: 커밋 SHA로 앱 이미지 빌드
+        run: |
+          docker build --build-arg GIT_SHA="$GITHUB_SHA" \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --tag "$IMAGE:$GITHUB_SHA" .
+
+      - name: GHCR 공개 범위 확인 후 이미지 업로드
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # 처음 만드는 패키지는 기본값인 Private을 사용한다.
+          metadata="$RUNNER_TEMP/package.json"
+          status=$(printf 'Authorization: Bearer %s\n' "$GHCR_TOKEN" | \
+            curl -sS -H @- -o "$metadata" -w '%{http_code}' \
+              "$GITHUB_API_URL/users/eunyeong-bae/packages/container/idol-chatbot")
+          case "$status" in
+            200) jq -e '.visibility == "private"' "$metadata" >/dev/null || {
+              echo "::error::GHCR 패키지가 비공개가 아니어서 업로드를 중단합니다."
+              exit 1
+            } ;;
+            404) echo "등록된 패키지가 없어 첫 업로드를 진행합니다." ;;
+            *) echo "::error::GHCR 패키지 조회 실패 (HTTP $status)"; exit 1 ;;
+          esac
+          export DOCKER_CONFIG
+          DOCKER_CONFIG=$(mktemp -d)
+          trap 'rm -rf -- "$DOCKER_CONFIG"' EXIT
+          printf '%s\n' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:$GITHUB_SHA"
+
+  deploy:
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    permissions:
+      packages: read
+
+    steps:
+      - name: VM에서 비공개 이미지 배포 및 상태 확인
+        env:
+          VM_HOST: ${{ secrets.VM_HOST }}
+          VM_USER: ${{ secrets.VM_USER }}
+          VM_SSH_KEY: ${{ secrets.VM_SSH_KEY }}
+          GHCR_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          ssh_dir=$(mktemp -d)
+          trap 'rm -rf -- "$ssh_dir"' EXIT
+          printf '%s\n' "$VM_SSH_KEY" > "$ssh_dir/key"
+          # 첫 배포 시 확인한 VM의 SSH 호스트 공개키로 접속 대상을 검증한다.
+          printf '%s %s\n' "$VM_HOST" 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMS7zq9W9RNtAK6QeX4Ktd/D0eB/9kwNk/d8FMAgV1ns' > "$ssh_dir/known_hosts"
+
+          # 토큰을 명령행 인수에 넣지 않고 SSH 표준 입력으로만 전달한다.
+          printf '%s\n' "$GITHUB_SHA" "$GITHUB_ACTOR" "$GHCR_TOKEN" | \
+            ssh -T -i "$ssh_dir/key" -o BatchMode=yes -o IdentitiesOnly=yes \
+              -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$ssh_dir/known_hosts" \
+              "$VM_USER@$VM_HOST" '
+                set -eu
+                IFS= read -r IMAGE_TAG
+                IFS= read -r actor
+                IFS= read -r token
+                export IMAGE_TAG
+                cd ~/idol-chatbot
+                git fetch origin main
+                if [ "$(git rev-parse origin/main)" != "$IMAGE_TAG" ]; then
+                  echo "main에 더 최근 커밋이 있어 이번 배포를 건너뜁니다."
+                  exit 0
+                fi
+                git switch main
+                git merge --ff-only "$IMAGE_TAG"
+                test "$(git rev-parse HEAD)" = "$IMAGE_TAG"
+
+                DOCKER_CONFIG=$(mktemp -d "$PWD/.ghcr.XXXXXXXX")
+                export DOCKER_CONFIG
+                cleanup() { rm -rf -- "$DOCKER_CONFIG"; }
+                trap cleanup EXIT
+                printf "%s\n" "$token" | docker login ghcr.io -u "$actor" --password-stdin
+                unset token
+                docker compose pull app
+                DEPLOYED_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+                export DEPLOYED_AT
+                docker compose up -d --no-build --force-recreate
+
+                # 앱이 준비되기 전에는 nginx가 잠시 502를 반환할 수 있다.
+                if ! timeout 120 python3 - <<"PY"
+          import json
+          import time
+          from urllib.request import urlopen
+
+          while True:
+              try:
+                  with urlopen("http://127.0.0.1:8001/health", timeout=4) as response:
+                      if response.status == 200 and json.load(response) == {"status": "ok"}:
+                          print("챗봇 상태 확인 성공")
+                          break
+              except (OSError, ValueError):
+                  pass
+              time.sleep(5)
+          PY
+                then
+                  echo "::error::2분 안에 챗봇의 정상 응답을 확인하지 못했습니다."
+                  docker compose ps
+                  exit 1
+                fi
+              '
